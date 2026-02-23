@@ -14,15 +14,12 @@ lazy_static! {
 
 /// Trait for different dependency patterns as per the design summary
 trait DependencyPattern {
-    fn matches(&self, m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared_entities: &HashSet<Entity>) -> Option<Dependency>;
+    fn matches(&self, m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared_entities: &HashSet<Entity>, t1: &str, t2: &str) -> Option<Dependency>;
 }
 
 struct WinnerMarginPattern;
 impl DependencyPattern for WinnerMarginPattern {
-    fn matches(&self, m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared_entities: &HashSet<Entity>) -> Option<Dependency> {
-        let t1 = m1.title.to_lowercase();
-        let t2 = m2.title.to_lowercase();
-        
+    fn matches(&self, _m1: &Market, c1: &Condition, _m2: &Market, c2: &Condition, shared_entities: &HashSet<Entity>, t1: &str, t2: &str) -> Option<Dependency> {
         let is_winner_m = t1.contains("win") || t1.contains("winner") || t1.contains("victory");
         let is_margin_m = t2.contains("margin") || t2.contains("points") || t2.contains("by");
 
@@ -49,12 +46,12 @@ impl DependencyPattern for WinnerMarginPattern {
 
 struct SubsetImplicationPattern;
 impl DependencyPattern for SubsetImplicationPattern {
-    fn matches(&self, m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, _shared: &HashSet<Entity>) -> Option<Dependency> {
-        if m2.title.contains(&m1.title) && m1.title != m2.title {
+    fn matches(&self, _m1: &Market, c1: &Condition, _m2: &Market, c2: &Condition, _shared: &HashSet<Entity>, t1: &str, t2: &str) -> Option<Dependency> {
+        if t2.contains(t1) && t1 != t2 {
             if c1.outcome == c2.outcome && c1.outcome == Some(true) {
                 return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C2ImpliesC1 });
             }
-        } else if m1.title.contains(&m2.title) && m1.title != m2.title {
+        } else if t1.contains(t2) && t1 != t2 {
             if c1.outcome == c2.outcome && c1.outcome == Some(true) {
                 return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C1ImpliesC2 });
             }
@@ -65,14 +62,11 @@ impl DependencyPattern for SubsetImplicationPattern {
 
 struct StateNationalPattern;
 impl DependencyPattern for StateNationalPattern {
-    fn matches(&self, m1: &Market, _c1: &Condition, m2: &Market, _c2: &Condition, _shared: &HashSet<Entity>) -> Option<Dependency> {
-        let t1 = m1.title.to_lowercase();
-        let t2 = m2.title.to_lowercase();
-        
+    fn matches(&self, _m1: &Market, _c1: &Condition, _m2: &Market, _c2: &Condition, _shared: &HashSet<Entity>, t1: &str, t2: &str) -> Option<Dependency> {
         let is_state = |t: &str| t.contains("win") && (t.contains("pennsylvania") || t.contains("georgia") || t.contains("arizona"));
         let is_national = |t: &str| t.contains("win") && (t.contains("election") || t.contains("presidency"));
         
-        if is_state(&t1) && is_national(&t2) {
+        if is_state(t1) && is_national(t2) {
              return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C1ImpliesC2 });
         }
         None
@@ -81,10 +75,7 @@ impl DependencyPattern for StateNationalPattern {
 
 struct BalanceOfPowerPattern;
 impl DependencyPattern for BalanceOfPowerPattern {
-    fn matches(&self, m1: &Market, _c1: &Condition, m2: &Market, _c2: &Condition, _shared: &HashSet<Entity>) -> Option<Dependency> {
-        let t1 = m1.title.to_lowercase();
-        let t2 = m2.title.to_lowercase();
-        
+    fn matches(&self, _m1: &Market, _c1: &Condition, _m2: &Market, _c2: &Condition, _shared: &HashSet<Entity>, t1: &str, t2: &str) -> Option<Dependency> {
         let is_pres = t1.contains("presidency") || t1.contains("white house");
         let is_senate = t2.contains("senate");
         
@@ -97,7 +88,7 @@ impl DependencyPattern for BalanceOfPowerPattern {
 
 struct NumericRangePattern;
 impl DependencyPattern for NumericRangePattern {
-    fn matches(&self, _m1: &Market, c1: &Condition, _m2: &Market, c2: &Condition, _shared: &HashSet<Entity>) -> Option<Dependency> {
+    fn matches(&self, _m1: &Market, c1: &Condition, _m2: &Market, c2: &Condition, _shared: &HashSet<Entity>, _t1: &str, _t2: &str) -> Option<Dependency> {
         let r1 = parse_range(&c1.name)?;
         let r2 = parse_range(&c2.name)?;
 
@@ -132,20 +123,25 @@ pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Conditi
     let entities1 = extract_entities(&m1.title);
     let entities2 = extract_entities(&m2.title);
     let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
     if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
         return None;
     }
 
-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
-        Box::new(WinnerMarginPattern),
-        Box::new(SubsetImplicationPattern),
-        Box::new(NumericRangePattern),
-        Box::new(StateNationalPattern),
-        Box::new(BalanceOfPowerPattern),
+    analyze_dependency_inner(m1, c1, m2, c2, &shared, &m1.title, &m2.title)
+}
+
+pub fn analyze_dependency_inner(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared: &HashSet<Entity>, t1: &str, t2: &str) -> Option<Dependency> {
+    let patterns: [&dyn DependencyPattern; 5] = [
+        &WinnerMarginPattern,
+        &SubsetImplicationPattern,
+        &NumericRangePattern,
+        &StateNationalPattern,
+        &BalanceOfPowerPattern,
     ];
 
     for pattern in patterns {
-        if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
+        if let Some(dep) = pattern.matches(m1, c1, m2, c2, shared, t1, t2) {
             return Some(dep);
         }
     }
@@ -188,10 +184,26 @@ pub fn find_combinatorial_opportunities(
 
 /// Efficiently checks just two markets for combinatorial arbitrage
 pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+    if m1.id == m2.id { return vec![]; }
+
+    // Hoisted entity extraction and shared set calculation
+    // Note: m1.title and m2.title are assumed to be normalized (lowercase, snake_case) by normalize_markets.
+    let entities1 = extract_entities(&m1.title);
+    let entities2 = extract_entities(&m2.title);
+    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
+    // Fast path: if no shared entities and no substring relation, skip condition loops
+    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+        return vec![];
+    }
+
     let mut opportunities = Vec::new();
+    let t1 = &m1.title;
+    let t2 = &m2.title;
+
     for c1 in &m1.conditions {
         for c2 in &m2.conditions {
-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
+            if let Some(dep) = analyze_dependency_inner(m1, c1, m2, c2, &shared, t1, t2) {
                 let (implying_c, implied_c) = match dep.direction {
                     Direction::C1ImpliesC2 => (c1, c2),
                     Direction::C2ImpliesC1 => (c2, c1),
