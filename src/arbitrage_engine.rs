@@ -26,7 +26,7 @@ impl DependencyPattern for WinnerMarginPattern {
         let is_winner_m = t1.contains("win") || t1.contains("winner") || t1.contains("victory");
         let is_margin_m = t2.contains("margin") || t2.contains("points") || t2.contains("by");
 
-        if (is_winner_m && is_margin_m) || (is_margin_m && is_winner_m) {
+        if is_winner_m && is_margin_m {
             for entity in shared_entities {
                 if let Entity::Candidate(name) = entity {
                     let name_lower = name.to_lowercase();
@@ -54,10 +54,8 @@ impl DependencyPattern for SubsetImplicationPattern {
             if c1.outcome == c2.outcome && c1.outcome == Some(true) {
                 return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C2ImpliesC1 });
             }
-        } else if m1.title.contains(&m2.title) && m1.title != m2.title {
-            if c1.outcome == c2.outcome && c1.outcome == Some(true) {
-                return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C1ImpliesC2 });
-            }
+        } else if m1.title.contains(&m2.title) && m1.title != m2.title && c1.outcome == c2.outcome && c1.outcome == Some(true) {
+            return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C1ImpliesC2 });
         }
         None
     }
@@ -136,12 +134,12 @@ pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Conditi
         return None;
     }
 
-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
-        Box::new(WinnerMarginPattern),
-        Box::new(SubsetImplicationPattern),
-        Box::new(NumericRangePattern),
-        Box::new(StateNationalPattern),
-        Box::new(BalanceOfPowerPattern),
+    let patterns: [&dyn DependencyPattern; 5] = [
+        &WinnerMarginPattern,
+        &SubsetImplicationPattern,
+        &NumericRangePattern,
+        &StateNationalPattern,
+        &BalanceOfPowerPattern,
     ];
 
     for pattern in patterns {
