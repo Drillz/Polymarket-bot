@@ -127,30 +127,50 @@ fn parse_range(name: &str) -> Option<(Decimal, Decimal)> {
     None
 }
 
-pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
-    if m1.id == m2.id { return None; }
-    let entities1 = extract_entities(&m1.title);
-    let entities2 = extract_entities(&m2.title);
-    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
-        return None;
-    }
-
-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
-        Box::new(WinnerMarginPattern),
-        Box::new(SubsetImplicationPattern),
-        Box::new(NumericRangePattern),
-        Box::new(StateNationalPattern),
-        Box::new(BalanceOfPowerPattern),
-    ];
-
+/// Helper function to avoid repeated allocations and entity extraction.
+/// The patterns are now stack-allocated and passed in.
+fn analyze_dependency_inner(
+    m1: &Market,
+    c1: &Condition,
+    m2: &Market,
+    c2: &Condition,
+    shared_entities: &HashSet<Entity>,
+    patterns: &[&dyn DependencyPattern],
+) -> Option<Dependency> {
     for pattern in patterns {
-        if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
+        if let Some(dep) = pattern.matches(m1, c1, m2, c2, shared_entities) {
             return Some(dep);
         }
     }
     None
 }
+
+pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
+    if m1.id == m2.id { return None; }
+
+    // Original behavior for backward compatibility / tests that call this directly
+    // This is less efficient than check_combinatorial_pair but safe.
+    let entities1 = extract_entities(&m1.title);
+    let entities2 = extract_entities(&m2.title);
+    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
+    // The logic here previously had an early return if shared was empty AND strings didn't contain each other.
+    // We preserve that check.
+    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+        return None;
+    }
+
+    let patterns: [&dyn DependencyPattern; 5] = [
+        &WinnerMarginPattern,
+        &SubsetImplicationPattern,
+        &NumericRangePattern,
+        &StateNationalPattern,
+        &BalanceOfPowerPattern,
+    ];
+
+    analyze_dependency_inner(m1, c1, m2, c2, &shared, &patterns)
+}
+
 
 fn extract_entities(title: &str) -> HashSet<Entity> {
     let mut entities = HashSet::new();
@@ -188,10 +208,34 @@ pub fn find_combinatorial_opportunities(
 
 /// Efficiently checks just two markets for combinatorial arbitrage
 pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+    if m1.id == m2.id { return Vec::new(); }
+
     let mut opportunities = Vec::new();
+
+    // ⚡ Optimization: Extract entities and check overlap ONCE per market pair,
+    // instead of N*M times inside the loop.
+    let entities1 = extract_entities(&m1.title);
+    let entities2 = extract_entities(&m2.title);
+    let shared_entities: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
+    // Early exit if no relationship is possible
+    if shared_entities.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+        return opportunities;
+    }
+
+    // Stack allocate patterns once
+    let patterns: [&dyn DependencyPattern; 5] = [
+        &WinnerMarginPattern,
+        &SubsetImplicationPattern,
+        &NumericRangePattern,
+        &StateNationalPattern,
+        &BalanceOfPowerPattern,
+    ];
+
     for c1 in &m1.conditions {
         for c2 in &m2.conditions {
-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
+            // Use the inner helper with pre-computed shared data
+            if let Some(dep) = analyze_dependency_inner(m1, c1, m2, c2, &shared_entities, &patterns) {
                 let (implying_c, implied_c) = match dep.direction {
                     Direction::C1ImpliesC2 => (c1, c2),
                     Direction::C2ImpliesC1 => (c2, c1),
@@ -335,5 +379,3 @@ mod tests {
         }
 
     }
-
-    
