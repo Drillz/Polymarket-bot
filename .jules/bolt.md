@@ -1,0 +1,3 @@
+## 2024-03-01 - Combinatorial Opportunity Heuristics O(N*M) Allocation Bottleneck
+**Learning:** `analyze_dependency` was allocating a `Vec<Box<dyn DependencyPattern>>` inside the O(N*M) loop inside `check_combinatorial_pair`. Additionally, entity extraction (`HashSet` instantiation and iteration) was happening multiple times inside this nested loop despite being fixed per market pair.
+**Action:** Always inspect the contents of nested loops for allocations, particularly `Vec` and `Box`. For fixed-size sets of trait objects, prefer stack-allocated arrays `[&dyn Trait; N]`. Hoist market-level entity extraction and early exits out of the condition permutation loop entirely.
