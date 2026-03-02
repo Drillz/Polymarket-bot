@@ -136,16 +136,27 @@ pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Conditi
         return None;
     }
 
-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
-        Box::new(WinnerMarginPattern),
-        Box::new(SubsetImplicationPattern),
-        Box::new(NumericRangePattern),
-        Box::new(StateNationalPattern),
-        Box::new(BalanceOfPowerPattern),
-    ];
+    let winner = WinnerMarginPattern;
+    let subset = SubsetImplicationPattern;
+    let numeric = NumericRangePattern;
+    let state = StateNationalPattern;
+    let balance = BalanceOfPowerPattern;
 
+    let patterns: [&dyn DependencyPattern; 5] = [&winner, &subset, &numeric, &state, &balance];
+
+    analyze_dependency_inner(m1, c1, m2, c2, &shared, &patterns)
+}
+
+fn analyze_dependency_inner(
+    m1: &Market,
+    c1: &Condition,
+    m2: &Market,
+    c2: &Condition,
+    shared: &HashSet<Entity>,
+    patterns: &[&dyn DependencyPattern]
+) -> Option<Dependency> {
     for pattern in patterns {
-        if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
+        if let Some(dep) = pattern.matches(m1, c1, m2, c2, shared) {
             return Some(dep);
         }
     }
@@ -188,10 +199,31 @@ pub fn find_combinatorial_opportunities(
 
 /// Efficiently checks just two markets for combinatorial arbitrage
 pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+    if m1.id == m2.id { return Vec::new(); }
+
+    // Hoist entity extraction and fast path to the market level
+    let entities1 = extract_entities(&m1.title);
+    let entities2 = extract_entities(&m2.title);
+    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
+    // Fast path early exit if no entities shared and no title subset relationship
+    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+        return Vec::new();
+    }
+
     let mut opportunities = Vec::new();
+
+    // Allocate patterns once per market pair using stack allocation
+    let winner = WinnerMarginPattern;
+    let subset = SubsetImplicationPattern;
+    let numeric = NumericRangePattern;
+    let state = StateNationalPattern;
+    let balance = BalanceOfPowerPattern;
+    let patterns: [&dyn DependencyPattern; 5] = [&winner, &subset, &numeric, &state, &balance];
+
     for c1 in &m1.conditions {
         for c2 in &m2.conditions {
-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
+            if let Some(dep) = analyze_dependency_inner(m1, c1, m2, c2, &shared, &patterns) {
                 let (implying_c, implied_c) = match dep.direction {
                     Direction::C1ImpliesC2 => (c1, c2),
                     Direction::C2ImpliesC1 => (c2, c1),
