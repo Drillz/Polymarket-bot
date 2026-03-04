@@ -127,6 +127,29 @@ fn parse_range(name: &str) -> Option<(Decimal, Decimal)> {
     None
 }
 
+fn analyze_dependency_inner(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared: &HashSet<Entity>) -> Option<Dependency> {
+    let winner_margin = WinnerMarginPattern;
+    let subset_implication = SubsetImplicationPattern;
+    let numeric_range = NumericRangePattern;
+    let state_national = StateNationalPattern;
+    let balance_of_power = BalanceOfPowerPattern;
+
+    let patterns: [&dyn DependencyPattern; 5] = [
+        &winner_margin,
+        &subset_implication,
+        &numeric_range,
+        &state_national,
+        &balance_of_power,
+    ];
+
+    for pattern in &patterns {
+        if let Some(dep) = pattern.matches(m1, c1, m2, c2, shared) {
+            return Some(dep);
+        }
+    }
+    None
+}
+
 pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
     if m1.id == m2.id { return None; }
     let entities1 = extract_entities(&m1.title);
@@ -136,20 +159,7 @@ pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Conditi
         return None;
     }
 
-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
-        Box::new(WinnerMarginPattern),
-        Box::new(SubsetImplicationPattern),
-        Box::new(NumericRangePattern),
-        Box::new(StateNationalPattern),
-        Box::new(BalanceOfPowerPattern),
-    ];
-
-    for pattern in patterns {
-        if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
-            return Some(dep);
-        }
-    }
-    None
+    analyze_dependency_inner(m1, c1, m2, c2, &shared)
 }
 
 fn extract_entities(title: &str) -> HashSet<Entity> {
@@ -189,9 +199,26 @@ pub fn find_combinatorial_opportunities(
 /// Efficiently checks just two markets for combinatorial arbitrage
 pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
     let mut opportunities = Vec::new();
+
+    if m1.id == m2.id {
+        return opportunities;
+    }
+
+    // Hoist entity extraction outside the condition loops
+    let entities1 = extract_entities(&m1.title);
+    let entities2 = extract_entities(&m2.title);
+    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
+    // Fast path: if markets share no entities and have no substring relationship,
+    // they can't be dependent under current heuristics.
+    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+        return opportunities;
+    }
+
     for c1 in &m1.conditions {
         for c2 in &m2.conditions {
-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
+            // Use inner analyze function to skip re-extracting entities
+            if let Some(dep) = analyze_dependency_inner(m1, c1, m2, c2, &shared) {
                 let (implying_c, implied_c) = match dep.direction {
                     Direction::C1ImpliesC2 => (c1, c2),
                     Direction::C2ImpliesC1 => (c2, c1),
