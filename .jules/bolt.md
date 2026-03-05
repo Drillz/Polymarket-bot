@@ -1,0 +1,3 @@
+## 2024-05-24 - Combinatorial Entity Extraction
+**Learning:** `analyze_dependency` is repeatedly called in a nested loop in `check_combinatorial_pair`, and inside it recomputes `extract_entities` (which involves splitting strings, parsing, hashset allocations) for `m1` and `m2` on *every condition pair*. This overhead is massive for large markets with many conditions.
+**Action:** Extract the entity extraction and shared entity intersection out of the condition loops inside `check_combinatorial_pair` so it's only computed once per market pair, then pass the precomputed `shared` set into a new `analyze_dependency_inner` function. This makes it a O(1) string/set op rather than O(C1*C2).
