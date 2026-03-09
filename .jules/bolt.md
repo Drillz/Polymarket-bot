@@ -1,0 +1,3 @@
+## 2024-03-09 - Combinatorial Nested Loop Bottleneck in Arbitrage Engine
+**Learning:** Found a severe performance bottleneck in `check_combinatorial_pair` where entity extraction and heap-allocated `Vec<Box<dyn DependencyPattern>>` iteration were happening deep inside a nested loop spanning all conditions of two markets. Because of the combinatorial nature of checking pairs of markets and their conditions, this resulted in excessive allocation overhead.
+**Action:** Always hoist invariant logic (like extracting entities for the markets) outside of the nested loop. Furthermore, for iterating over trait objects in a hot loop, use a stack-allocated array of references (e.g. `[&dyn DependencyPattern; 5]`) instead of a `Vec<Box<...>>` to eliminate dynamic allocation.
