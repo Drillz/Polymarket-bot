@@ -1,0 +1,53 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -128,15 +128,9 @@
+     None
+ }
+
+-pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
+-    if m1.id == m2.id { return None; }
+-    let entities1 = extract_entities(&m1.title);
+-    let entities2 = extract_entities(&m2.title);
+-    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+-        return None;
+-    }
+-
++fn analyze_dependency_inner(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared: &HashSet<Entity>) -> Option<Dependency> {
+     let patterns: [&dyn DependencyPattern; 5] = [
+         &WinnerMarginPattern,
+         &SubsetImplicationPattern,
+@@ -149,6 +143,18 @@
+     None
+ }
+
++pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
++    if m1.id == m2.id { return None; }
++    let entities1 = extract_entities(&m1.title);
++    let entities2 = extract_entities(&m2.title);
++    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
++        return None;
++    }
++
++    analyze_dependency_inner(m1, c1, m2, c2, &shared)
++}
++
+ fn extract_entities(title: &str) -> HashSet<Entity> {
+     let mut entities = HashSet::new();
+@@ -188,8 +194,14 @@
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
++    if m1.id == m2.id { return opportunities; }
++    let entities1 = extract_entities(&m1.title);
++    let entities2 = extract_entities(&m2.title);
++    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
++        return opportunities;
++    }
++
+     for c1 in &m1.conditions {
+         for c2 in &m2.conditions {
+-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
++            if let Some(dep) = analyze_dependency_inner(m1, c1, m2, c2, &shared) {
+                 let (implying_c, implied_c) = match dep.direction {
