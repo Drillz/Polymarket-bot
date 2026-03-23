@@ -1,0 +1,3 @@
+## 2024-11-20 - [Optimize dependency pattern matching allocation in analyze_dependency]
+**Learning:** In a hot loop calculating combinatorics combinations of conditions (`check_combinatorial_pair`), calling `analyze_dependency` dynamically allocates a `Vec<Box<dyn DependencyPattern>>` containing 5 elements for every condition pair checked (e.g. 25 times for two markets with 5 conditions). This heap allocation creates significant overhead inside a high-frequency trading bot that iterates rapidly over price updates.
+**Action:** Replace heap allocation (`Vec<Box<dyn DependencyPattern>>`) with an array of references to static patterns (`[&dyn DependencyPattern; 5]`) in an inner helper function to eliminate this constant overhead.
