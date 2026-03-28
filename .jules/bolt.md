@@ -1,0 +1,3 @@
+## 2024-06-18 - Combinatorial Hoisting & Stack Allocation
+**Learning:** In highly nested loops (like combinatorial market condition checks `O(N*M)`), repeated string splitting, hashing, and array allocation on the heap (`Vec<Box<dyn Pattern>>`) can completely dominate execution time. Relying on shared entities between two markets inside the condition loop meant extracting those entities over and over.
+**Action:** Extract expensive logic (like entity extraction and set intersection) outside the `O(N*M)` nested loops if it only depends on the outer markets. Additionally, use stack-allocated arrays of references (e.g., `[&dyn DependencyPattern; 5]`) instead of `Vec<Box<...>>` for fast-path iteration over fixed components without allocation overhead.
