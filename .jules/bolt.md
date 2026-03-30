@@ -1,0 +1,3 @@
+## 2024-02-14 - O(N*M) Allocation Avoidance
+**Learning:** The `analyze_dependency` function in `src/arbitrage_engine.rs` originally allocated a `Vec<Box<dyn DependencyPattern>>` inside the combinatorial pair check. This means for a pair of markets with N and M conditions, this vector was allocated N*M times per market pair, which occurs on a hot path during arbitrage checks.
+**Action:** Replace heap-allocated vectors of boxed traits with a stack-allocated array of trait references: `[&dyn DependencyPattern; 5]`. This avoids dynamic allocation overhead in tight inner loops, especially when checking combinatorial opportunities across large subsets.
