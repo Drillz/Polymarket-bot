@@ -1,0 +1,68 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -128,19 +128,8 @@
+     None
+ }
+
+-pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
+-    if m1.id == m2.id { return None; }
+-    let entities1 = extract_entities(&m1.title);
+-    let entities2 = extract_entities(&m2.title);
+-    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+-        return None;
+-    }
+-
+-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
+-        Box::new(WinnerMarginPattern),
+-        Box::new(SubsetImplicationPattern),
+-        Box::new(NumericRangePattern),
+-        Box::new(StateNationalPattern),
+-        Box::new(BalanceOfPowerPattern),
++pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared: &HashSet<Entity>) -> Option<Dependency> {
++    let patterns: [&dyn DependencyPattern; 5] = [
++        &WinnerMarginPattern,
++        &SubsetImplicationPattern,
++        &NumericRangePattern,
++        &StateNationalPattern,
++        &BalanceOfPowerPattern,
+     ];
+@@ -189,8 +178,16 @@
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
++    if m1.id == m2.id { return opportunities; }
++    let entities1 = extract_entities(&m1.title);
++    let entities2 = extract_entities(&m2.title);
++    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++
++    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
++        return opportunities; // Fast path early exit
++    }
++
+     for c1 in &m1.conditions {
+         for c2 in &m2.conditions {
+-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
++            if let Some(dep) = analyze_dependency(m1, c1, m2, c2, &shared) {
+                 let (implying_c, implied_c) = match dep.direction {
+@@ -288,5 +285,10 @@
+
+-        let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0]).unwrap();
++        let shared = {
++            let e1 = extract_entities(&m1.title);
++            let e2 = extract_entities(&m2.title);
++            e1.intersection(&e2).cloned().collect()
++        };
++        let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0], &shared).unwrap();
+         assert_eq!(dep.direction, Direction::C1ImpliesC2);
+     }
+@@ -330,5 +332,10 @@
+
+-            let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0]).unwrap();
++            let shared = {
++                let e1 = extract_entities(&m1.title);
++                let e2 = extract_entities(&m2.title);
++                e1.intersection(&e2).cloned().collect()
++            };
++            let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0], &shared).unwrap();
+
+             assert_eq!(dep.direction, Direction::C2ImpliesC1);
