@@ -1,0 +1,24 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -236,7 +243,10 @@
+             tags: vec![],
+         };
+
+-        let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0]).unwrap();
++        let entities1 = extract_entities(&m1.title);
++        let entities2 = extract_entities(&m2.title);
++        let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++        let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0], &shared).unwrap();
+         assert_eq!(dep.direction, Direction::C1ImpliesC2);
+     }
+
+@@ -266,7 +276,10 @@
+
+
+-            let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0]).unwrap();
++            let entities1 = extract_entities(&m1.title);
++            let entities2 = extract_entities(&m2.title);
++            let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++            let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0], &shared).unwrap();
+
+             assert_eq!(dep.direction, Direction::C2ImpliesC1);
