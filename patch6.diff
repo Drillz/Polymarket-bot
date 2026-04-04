@@ -1,0 +1,16 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -176,2 +176,12 @@
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
++
++    // Hoist expensive entity extraction and intersection out of the O(N*M) nested loops
++    let entities1 = extract_entities(&m1.title);
++    let entities2 = extract_entities(&m2.title);
++    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++
++    // Fast path early exit
++    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
++        return opportunities;
++    }
++

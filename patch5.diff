@@ -1,0 +1,7 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -191,3 +191,3 @@
+         for c2 in &m2.conditions {
+-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
++            if let Some(dep) = analyze_dependency(m1, c1, m2, c2, &shared) {
+                 let (implying_c, implied_c) = match dep.direction {
