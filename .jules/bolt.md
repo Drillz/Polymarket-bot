@@ -1,0 +1,3 @@
+## 2024-04-05 - Combinatorial Market O(N*M) Overhead Optimization
+**Learning:** Checking combinatorial opportunities for two markets iterates over `m1.conditions` and `m2.conditions`. In this O(N*M) hot loop, dynamically allocating an array of trait objects `Vec<Box<dyn DependencyPattern>>` or extracting entities (`HashSet` allocation and intersection) inside the loop causes huge performance degradation.
+**Action:** Extract expensive operations out of nested condition loops, doing set intersection and fast early exits per market pair. Use static slice `[&dyn DependencyPattern; N]` instead of heap-allocating in hot loops.
