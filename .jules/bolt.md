@@ -1,0 +1,3 @@
+## 2024-04-08 - Hoisting Invariant Operations from Combinatorial Loop
+**Learning:** Found a specific O(N*M) bottleneck in `arbitrage_engine::check_combinatorial_pair`. The algorithm was extracting entity sets and doing a `HashSet::intersection` for the *same* pair of markets repeatedly for every cross-condition combination (m1 conditions * m2 conditions).
+**Action:** Always check loop invariances in hot-paths. If a function only depends on outer-loop variables (like the `Market` titles), hoist it to execute once per outer loop. Also, avoid dynamic `Box` allocations in high-frequency functions; use statically sized arrays `[&dyn Trait; N]` where possible.
