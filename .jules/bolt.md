@@ -1,0 +1,3 @@
+## 2024-04-10 - O(N*M) Allocation Anti-Pattern in Dependency Graph Loop
+**Learning:** Found a critical bottleneck specific to this combinatorial arbitrage engine. When comparing N conditions against M conditions across two markets, creating a `Vec<Box<dyn Trait>>` or calling `extract_entities` (which performs regex parsing and heap allocation for HashSets) inside the nested loop multiplies allocations severely.
+**Action:** Always hoist entity extraction and shared entity set intersections out of O(N*M) inner loops to the market pair level. Replace dynamically allocated vector boxes `Vec<Box<dyn Trait>>` with a stack-allocated array of references `[&dyn Trait; 5]` for pattern matching in hot loops.
