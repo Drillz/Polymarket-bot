@@ -1,0 +1,3 @@
+## 2024-04-12 - Combinatorial Arb Re-allocation Bottleneck
+**Learning:** `analyze_dependency` was doing heavy string parsing (`extract_entities`), `HashSet` intersections, and vector allocations per condition-pair iteration, resulting in O(N*M) heavy allocations for what could be done once per market pair.
+**Action:** When working on n-squared algorithmic bounds matching entities in nested loops, aggressively look for invariants at the outer bounds (e.g. at the `Market` level before the `Condition` level) and hoist allocations (hashsets/vectors) there, passing them down by reference to the per-element inner evaluation logic.
