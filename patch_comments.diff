@@ -1,0 +1,11 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -176,6 +176,8 @@
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
+
++    // PERFORMANCE OPTIMIZATION: Hoist entity extraction and intersection outside of the nested
++    // O(N*M) condition loop. This avoids redundant string allocations and hash set operations.
+     if m1.id == m2.id { return opportunities; }
+     let entities1 = extract_entities(&m1.title);
+     let entities2 = extract_entities(&m2.title);
