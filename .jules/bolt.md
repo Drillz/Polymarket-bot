@@ -1,0 +1,3 @@
+## 2024-05-18 - Combinatorial Checker Hot Loop Optimization
+**Learning:** O(N*M) invariant computations placed within nested condition loops is a massive performance bottleneck. Specifically, re-extracting entities, allocating HashSets, finding set intersections, and computing string substring contains logic for *markets*, but evaluating it repeatedly for every *condition* in `check_combinatorial_pair`.
+**Action:** Always hoist entity extraction, set intersections, and early exits based strictly on market-level strings out of the nested condition iterations, passing pre-computed representations via reference down to subsequent layers. Avoid allocating intermediate collections inside `analyze_dependency` when possible.
