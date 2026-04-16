@@ -1,0 +1,3 @@
+## 2024-04-16 - Eliminate Array Allocation in Dependency Matching Loop
+**Learning:** In `src/arbitrage_engine.rs`, the `analyze_dependency` function allocated a `Vec<Box<dyn DependencyPattern>>` for every invocation. Because this function is called inside combinatorial loops iterating over O(N*M) market pairs, the dynamic allocation on the heap was a surprising bottleneck and added significant overhead.
+**Action:** Replace `Vec<Box<dyn DependencyPattern>>` with a stack-allocated array of trait object references `[&dyn DependencyPattern; 5]`. This avoids heap allocation and makes combinatorial checks measurably faster.
