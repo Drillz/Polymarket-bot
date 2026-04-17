@@ -1,0 +1,3 @@
+## 2024-04-17 - O(N*M) Overhead in Dependency Analysis
+**Learning:** The `check_combinatorial_pair` function evaluates every combination of conditions in an O(N*M) nested loop. Inside the loop, `analyze_dependency` was previously called, which performed expensive entity extraction and dynamic `Vec<Box<dyn DependencyPattern>>` allocation.
+**Action:** Always hoist entity extraction and shared entity set logic out of nested condition loops, running it once per market pair. Replace heap-allocated arrays with stack-allocated arrays of references (e.g., `[&dyn DependencyPattern; 5]`) to eliminate dynamic allocation overhead in hot loops.
