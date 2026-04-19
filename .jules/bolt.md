@@ -1,0 +1,3 @@
+## 2023-10-27 - Optimize combinatorial condition checks
+**Learning:** O(N*M) allocations in hot paths like combinatorial condition checks create significant bottlenecks. In `check_combinatorial_pair`, computing loop invariants like entity extraction per condition pair and allocating new `Vec<Box<dyn DependencyPattern>>` inside `analyze_dependency` causes high latency.
+**Action:** Always compute loop invariants (like `extract_entities`) outside the hot loop. Replace heap-allocated dynamic trait objects arrays (`Vec<Box<dyn Trait>>`) with stack-allocated fixed-size arrays (`[&dyn Trait; N]`) to eliminate memory allocation overhead in high-frequency checks.
