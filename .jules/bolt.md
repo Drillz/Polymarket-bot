@@ -1,0 +1,3 @@
+## 2024-05-18 - Combinatorial Market Pairing Bottleneck
+**Learning:** Checking condition combinations in `analyze_dependency` and `check_combinatorial_pair` was a bottleneck due to `extract_entities` dynamically parsing strings, returning a new `HashSet`, and intersecting them thousands of times per pair of markets. In addition, the `patterns` vector inside `analyze_dependency` allocated `Box<dyn DependencyPattern>` dynamically on each call.
+**Action:** Lift the `extract_entities` and `shared_entities` calculations out of the inner loop into `check_combinatorial_pair`, computing it just once per pair of markets, and pass it down via a reference. Replace dynamic allocations with a stack-allocated array of trait references for the dependency patterns.
