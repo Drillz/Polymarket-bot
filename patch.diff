@@ -1,0 +1,25 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -215,6 +215,8 @@
+         return None;
+     }
+
++    // Optimization: Stack-allocated array of trait objects to prevent
++    // heap allocations (`Box`) on every function call.
+     let patterns: [&dyn DependencyPattern; 5] = [
+         &WinnerMarginPattern,
+         &SubsetImplicationPattern,
+@@ -286,10 +288,13 @@
+         return opportunities;
+     }
+
++    // Optimization: Extract entities and find intersections ONCE per market pair
++    // instead of repeatedly inside the O(N*M) nested loops below.
+     let entities1 = extract_entities(&m1.title);
+     let entities2 = extract_entities(&m2.title);
+     let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
++    // Fast-path early exit to skip condition loops if markets are completely unrelated
+     if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+         return opportunities;
+     }
