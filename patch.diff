@@ -1,0 +1,22 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -136,13 +136,13 @@
+         return None;
+     }
+
+-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
+-        Box::new(WinnerMarginPattern),
+-        Box::new(SubsetImplicationPattern),
+-        Box::new(NumericRangePattern),
+-        Box::new(StateNationalPattern),
+-        Box::new(BalanceOfPowerPattern),
++    let patterns: [&dyn DependencyPattern; 5] = [
++        &WinnerMarginPattern,
++        &SubsetImplicationPattern,
++        &NumericRangePattern,
++        &StateNationalPattern,
++        &BalanceOfPowerPattern,
+     ];
+
+     for pattern in patterns {
+         if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
