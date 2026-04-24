@@ -1,0 +1,3 @@
+## 2024-04-24 - Combinatorial Pair Verification O(N*M) Allocation
+**Learning:** Checking two markets for combinatorial opportunities originally executed dependency checking logic inside `m1.conditions` and `m2.conditions` nested loops. This extracted entities from market titles and calculated HashSet intersections repeatedly (M * N times) for the exact same market titles, leading to significant overhead.
+**Action:** Always hoist invariant derivations out of nested loops. We hoisted entity extraction and fast-path failure out of the hot condition loops, preventing repetitive Hashset creation and substring checking per market pair condition.
