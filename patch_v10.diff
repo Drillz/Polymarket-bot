@@ -1,0 +1,101 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -128,15 +128,14 @@
+ }
+
+-pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
+-    if m1.id == m2.id { return None; }
+-    let entities1 = extract_entities(&m1.title);
+-    let entities2 = extract_entities(&m2.title);
+-    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+-        return None;
+-    }
+-
+-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
+-        Box::new(WinnerMarginPattern),
+-        Box::new(SubsetImplicationPattern),
+-        Box::new(NumericRangePattern),
+-        Box::new(StateNationalPattern),
+-        Box::new(BalanceOfPowerPattern),
+-    ];
+-
+-    for pattern in patterns {
+-        if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
+-            return Some(dep);
+-        }
+-    }
+-    None
+-}
++pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared: &HashSet<Entity>) -> Option<Dependency> {
++    let winner_margin = WinnerMarginPattern;
++    let subset_implication = SubsetImplicationPattern;
++    let numeric_range = NumericRangePattern;
++    let state_national = StateNationalPattern;
++    let balance_of_power = BalanceOfPowerPattern;
++
++    let patterns: [&dyn DependencyPattern; 5] = [
++        &winner_margin,
++        &subset_implication,
++        &numeric_range,
++        &state_national,
++        &balance_of_power,
++    ];
++
++    for pattern in patterns {
++        if let Some(dep) = pattern.matches(m1, c1, m2, c2, shared) {
++            return Some(dep);
++        }
++    }
++    None
++}
+
+@@ -176,14 +175,17 @@
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
+
+-    if m1.id == m2.id { return opportunities; }
+-
+-    let entities1 = extract_entities(&m1.title);
+-    let entities2 = extract_entities(&m2.title);
+-    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+-        return opportunities;
+-    }
++    if m1.id == m2.id { return opportunities; }
++
++    let mut shared = HashSet::new();
++    let has_substring = m1.title.contains(&m2.title) || m2.title.contains(&m1.title);
++    if !has_substring {
++        let entities1 = extract_entities(&m1.title);
++        let entities2 = extract_entities(&m2.title);
++        shared = entities1.intersection(&entities2).cloned().collect();
++        if shared.is_empty() {
++            return opportunities;
++        }
++    } else {
++        let entities1 = extract_entities(&m1.title);
++        let entities2 = extract_entities(&m2.title);
++        shared = entities1.intersection(&entities2).cloned().collect();
++    }
+
+     for c1 in &m1.conditions {
+         for c2 in &m2.conditions {
+-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
++            if let Some(dep) = analyze_dependency(m1, c1, m2, c2, &shared) {
+                 let (implying_c, implied_c) = match dep.direction {
+@@ -288,3 +290,6 @@
+
+-        let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0]).unwrap();
++        let entities1 = extract_entities(&m1.title);
++        let entities2 = extract_entities(&m2.title);
++        let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++        let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0], &shared).unwrap();
+         assert_eq!(dep.direction, Direction::C1ImpliesC2);
+@@ -330,3 +335,6 @@
+
+-            let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0]).unwrap();
++            let entities1 = extract_entities(&m1.title);
++            let entities2 = extract_entities(&m2.title);
++            let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++            let dep = analyze_dependency(&m1, &m1.conditions[0], &m2, &m2.conditions[0], &shared).unwrap();
