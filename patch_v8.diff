@@ -1,0 +1,36 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -176,14 +176,17 @@
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
+
+     if m1.id == m2.id { return opportunities; }
+
+-    let entities1 = extract_entities(&m1.title);
+-    let entities2 = extract_entities(&m2.title);
+-    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+-        return opportunities;
++    let mut shared: Option<HashSet<Entity>> = None;
++    if !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
++        let entities1 = extract_entities(&m1.title);
++        let entities2 = extract_entities(&m2.title);
++        let s: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++        if s.is_empty() {
++            return opportunities;
++        }
++        shared = Some(s);
+     }
+
+     for c1 in &m1.conditions {
+@@ -191,7 +194,15 @@
+-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
++            let s = match &shared {
++                Some(s) => s.clone(),
++                None => {
++                    let entities1 = extract_entities(&m1.title);
++                    let entities2 = extract_entities(&m2.title);
++                    entities1.intersection(&entities2).cloned().collect()
++                }
++            };
++            if let Some(dep) = analyze_dependency(m1, c1, m2, c2, &s) {

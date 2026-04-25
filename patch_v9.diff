@@ -1,0 +1,33 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -176,14 +176,17 @@
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
+
+-    if m1.id == m2.id { return opportunities; }
+-
+-    let entities1 = extract_entities(&m1.title);
+-    let entities2 = extract_entities(&m2.title);
+-    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+-        return opportunities;
+-    }
++    if m1.id == m2.id { return opportunities; }
++
++    let mut shared = HashSet::new();
++    let has_substring = m1.title.contains(&m2.title) || m2.title.contains(&m1.title);
++    if !has_substring {
++        let entities1 = extract_entities(&m1.title);
++        let entities2 = extract_entities(&m2.title);
++        shared = entities1.intersection(&entities2).cloned().collect();
++        if shared.is_empty() {
++            return opportunities;
++        }
++    } else {
++        let entities1 = extract_entities(&m1.title);
++        let entities2 = extract_entities(&m2.title);
++        shared = entities1.intersection(&entities2).cloned().collect();
++    }
+
+     for c1 in &m1.conditions {
+         for c2 in &m2.conditions {
