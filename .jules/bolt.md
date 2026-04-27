@@ -1,0 +1,3 @@
+## 2024-04-27 - Hoist Entity Extraction in Combinatorial Checks
+**Learning:** In combinatorial arbitrage analysis, evaluating dependencies between every condition pair of two markets involves extracting entities from the market titles and computing their intersection. Previously, `extract_entities` and `HashSet` intersection were happening O(N*M) times inside nested loops, where N and M are the number of conditions.
+**Action:** Hoisted the expensive entity extraction and shared entity set generation outside of the condition loops into `check_combinatorial_pair`. Also refactored pattern matching to use a stack-allocated array instead of a heap-allocated `Vec<Box<dyn DependencyPattern>>` to eliminate dynamic allocation overhead.
