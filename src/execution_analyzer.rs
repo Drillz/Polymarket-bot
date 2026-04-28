@@ -21,7 +21,7 @@ impl ExecutionAnalyzer {
 
         // Group by user
         for exec in executions {
-            user_activity.entry(exec.user_address.clone()).or_insert_with(Vec::new).push(exec);
+            user_activity.entry(exec.user_address.clone()).or_default().push(exec);
         }
 
         // Analyze each user's patterns

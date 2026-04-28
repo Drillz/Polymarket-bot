@@ -23,6 +23,12 @@ pub struct ClobClient {
     pub ws_url: String,
 }
 
+impl Default for ClobClient {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ClobClient {
     pub fn new() -> Self {
         let ws_url = env::var("CLOB_WS_URL").unwrap_or_else(|_| "wss://ws-subscriptions-clob.polymarket.com/ws/market".to_string());
