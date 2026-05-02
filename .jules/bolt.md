@@ -1,0 +1,3 @@
+## 2024-11-05 - Avoid O(N*M) Allocations in Combinatorial Hot Loops
+**Learning:** The `analyze_dependency` logic previously performed redundant entity extractions, string intersections, and allocated a `Vec<Box<dyn DependencyPattern>>` array for every condition pair (`O(N*M)` times). This caused major bottlenecking in combinatorial check performance.
+**Action:** Always hoist invariant logic (like entity intersections across parent markets) out of condition-level loops. Use stack-allocated trait object arrays `[&dyn DependencyPattern; 5]` instead of `Vec<Box<...>>` in hot evaluation paths to avoid heap allocation overhead.
