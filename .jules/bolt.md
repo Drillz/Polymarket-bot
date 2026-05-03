@@ -1,0 +1,3 @@
+## 2024-05-18 - Hoisting O(N*M) Allocations in HFT Combinatorial Loops
+**Learning:** The combinatorial arbitrage loop (`check_combinatorial_pair`) runs O(N*M) times per market pair, where N and M are the number of conditions. Inside this hot loop, calling `extract_entities` and doing `HashSet` intersections, along with heap-allocating pattern traits (`Vec<Box<dyn T>>`), created significant bottleneck.
+**Action:** Always hoist invariant logic (like extracting entities from market titles) out of condition loops. Use stack-allocated arrays of trait references (`[&dyn Trait; N]`) over `Vec<Box<dyn Trait>>` for polymorphic pattern matching in hot paths.
