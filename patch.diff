@@ -1,0 +1,78 @@
+--- src/arbitrage_engine.rs
++++ src/arbitrage_engine.rs
+@@ -43,7 +43,7 @@
+         let is_winner_m = t1.contains("win") || t1.contains("winner") || t1.contains("victory");
+         let is_margin_m = t2.contains("margin") || t2.contains("points") || t2.contains("by");
+
+-        if (is_winner_m && is_margin_m) || (is_margin_m && is_winner_m) {
++        if is_winner_m && is_margin_m {
+             for entity in shared_entities {
+                 if let Entity::Candidate(name) = entity {
+                     let name_lower = name.to_lowercase();
+@@ -136,16 +136,27 @@
+         return None;
+     }
+
+-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
+-        Box::new(WinnerMarginPattern),
+-        Box::new(SubsetImplicationPattern),
+-        Box::new(NumericRangePattern),
+-        Box::new(StateNationalPattern),
+-        Box::new(BalanceOfPowerPattern),
++    let patterns: [&dyn DependencyPattern; 5] = [
++        &WinnerMarginPattern,
++        &SubsetImplicationPattern,
++        &NumericRangePattern,
++        &StateNationalPattern,
++        &BalanceOfPowerPattern,
+     ];
+
++    analyze_dependency_with_shared(m1, c1, m2, c2, &shared, &patterns)
++}
++
++fn analyze_dependency_with_shared(
++    m1: &Market,
++    c1: &Condition,
++    m2: &Market,
++    c2: &Condition,
++    shared: &HashSet<Entity>,
++    patterns: &[&dyn DependencyPattern],
++) -> Option<Dependency> {
+     for pattern in patterns {
+-        if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
++        if let Some(dep) = pattern.matches(m1, c1, m2, c2, shared) {
+             return Some(dep);
+         }
+     }
+@@ -200,9 +211,30 @@
+ /// Efficiently checks just two markets for combinatorial arbitrage
+ pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
+     let mut opportunities = Vec::new();
++    if m1.id == m2.id {
++        return opportunities;
++    }
++
++    let entities1 = extract_entities(&m1.title);
++    let entities2 = extract_entities(&m2.title);
++    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
++
++    // Early exit if no shared entities or substring relation
++    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
++        return opportunities;
++    }
++
++    let patterns: [&dyn DependencyPattern; 5] = [
++        &WinnerMarginPattern,
++        &SubsetImplicationPattern,
++        &NumericRangePattern,
++        &StateNationalPattern,
++        &BalanceOfPowerPattern,
++    ];
++
+     for c1 in &m1.conditions {
+         for c2 in &m2.conditions {
+-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
++            if let Some(dep) = analyze_dependency_with_shared(m1, c1, m2, c2, &shared, &patterns) {
+                 let (implying_c, implied_c) = match dep.direction {
+                     Direction::C1ImpliesC2 => (c1, c2),
+                     Direction::C2ImpliesC1 => (c2, c1),
