@@ -1,0 +1,3 @@
+## 2024-05-09 - Combinatorial Opportunity Map Allocation
+**Learning:** Using `String` inside loops for `HashMap` construction (`m.id.clone()`) creates massive GC pressure and O(M) allocations where `&str` references naturally live long enough to map data properly. Also, allocating `Vec<Box<dyn Trait>>` in nested `O(N*M)` nested conditional checking loops incurs extremely poor cache performance due to the boxing pointer indirection and allocation.
+**Action:** Always prefer `&str` reference hash mapping if the map is ephemeral relative to the items, and use `[&dyn Trait; N]` static size references inside of hot combinatorial iterations.
