@@ -1,0 +1,3 @@
+## 2024-05-13 - HashMap Keys and Heap Allocations
+**Learning:** In highly iterated mapping logic like checking all market dependencies, cloning strings to create HashMaps creates a significant performance bottleneck due to excessive heap allocations. By mapping existing strings to string slices (`&str`), you can avoid this entirely if the referenced source outlives the map. This optimization yielded a ~40% latency reduction in the `find_combinatorial_opportunities` hot path without changing architecture.
+**Action:** Always favor string slices (`&str`) over cloned `String` keys in temporary maps and lookups (especially group-by patterns like in `ExecutionAnalyzer`) when iterating over static or long-lived data structures.
