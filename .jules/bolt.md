@@ -1,0 +1,3 @@
+## 2024-05-18 - Fast Path in Combinatorial Arbitrage Search
+**Learning:** Checking for combinatorial arbitrage by computing shared entities inside `analyze_dependency` (which is called inside O(N*M) nested loops over conditions) is a massive performance bottleneck. O(N*M) HashSet allocations were occurring for every market pair's condition combinations.
+**Action:** Always hoist entity extraction and intersection checking out of nested loops. Pass the precomputed `shared` entity set to a new helper function `analyze_dependency_with_shared`, drastically reducing allocations. Additionally, introduce a fast path early exit: if the markets share no entities and have no substring relations, skip the O(N*M) loop entirely.
