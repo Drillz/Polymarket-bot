@@ -1,0 +1,3 @@
+## 2024-05-24 - Combinatorial Optimization
+**Learning:** Entity extraction (`extract_entities`) and `HashSet` intersection inside O(N*M) combinatorial condition loops can cause massive allocation bottlenecks. Similarly, constructing a `Vec<Box<dyn DependencyPattern>>` every loop iteration dynamically allocates memory O(N*M) times, killing hot-path performance.
+**Action:** Extract expensive string operations (like substring matching) and entity `HashSet` creations outside of the condition loops so they are computed once per market pair. Replace dynamic `Vec<Box<dyn T>>` collections with stack-allocated arrays `[&dyn T; N]` when the number of trait objects is known at compile time.
