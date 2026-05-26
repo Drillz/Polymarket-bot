@@ -1,0 +1,3 @@
+## 2024-05-18 - Combinatorial Iteration Performance Overhead
+**Learning:** In heavily nested loops checking for arbitrage conditions (combinatorial O(N*M)), operations like text pattern extraction into `HashSet`s inside the loop and dynamic dispatch using `Vec<Box<dyn Trait>>` have massive performance costs (85ms vs 20ms over a moderate loop space).
+**Action:** Extract expensive context (like shared text entities) once per market pair out of the condition loops. Also, replace vector heap allocation and box heap allocation with fixed arrays with references (`[&dyn Trait; 5]`) to remove the dynamic allocation step from hot paths.
