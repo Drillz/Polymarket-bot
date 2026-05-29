@@ -1,0 +1,3 @@
+## 2024-05-15 - Combinatorial Checks Performance
+**Learning:** Checking combinatorial opportunities on O(N*M) condition combinations leads to redundant extraction of entities and HashSet allocations per condition pair, as the title-based entity lists remain constant for any two given markets.
+**Action:** Always hoist logic that relies only on the parent properties (e.g. `Market` title) outside of nested child property loops (e.g. `Condition`). Compute shared subsets and substring matching exactly once per market pair. Use stack arrays instead of Vec<Box<dyn Pattern>> for iterative deterministic pattern matching.
