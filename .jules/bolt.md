@@ -1,0 +1,3 @@
+## 2024-06-01 - Avoid nested O(N*M) HashSet entity extractions
+**Learning:** Checking combinatorial opportunities was previously doing entity extraction (which loops through title words and allocates `HashSet`s) inside deeply nested loops `for c1 in &m1.conditions { for c2 in &m2.conditions { ... } }`, repeatedly evaluating the same market titles `N*M` times. Also, the pattern matching was using dynamic heap allocations (`Vec<Box<dyn DependencyPattern>>`) on every iteration.
+**Action:** Always compute derived invariants (like `extract_entities` logic) once per market pair before iterating over their conditions. Additionally, use stack-allocated arrays of trait references (`[&dyn Trait; N]`) to avoid dynamic heap allocations inside hot loops.
