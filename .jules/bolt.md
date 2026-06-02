@@ -1,0 +1,3 @@
+## 2024-06-02 - O(N*M) Allocations in Combinatorial Checks
+**Learning:** `check_combinatorial_pair` in `arbitrage_engine.rs` contains an O(N*M) hot loop (iterating condition cross-product) that was repeatedly calling `analyze_dependency`. This caused two major bottlenecks: 1) Extracting entities and `HashSet` intersection were run redundantly. 2) A dynamic heap allocation (`Vec<Box<dyn DependencyPattern>>`) happened inside the loop every time.
+**Action:** Always hoist entity parsing out of nested loops in graph checks. Replace dynamic trait object vectors (`Vec<Box<dyn Trait>>`) with stack-allocated arrays (`[&dyn Trait; N]`) where patterns are statically known to avoid expensive runtime allocations during matching phases.
