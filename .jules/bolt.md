@@ -1,0 +1,3 @@
+## 2024-06-03 - [Optimized combinatorial arbitrage checking loop]
+**Learning:** Found an O(N*M) allocation bottleneck inside `check_combinatorial_pair`. Every pair of `m1.conditions` and `m2.conditions` invoked `extract_entities` and `HashSet` intersection within `analyze_dependency` because it was called repeatedly.
+**Action:** By extracting the entity parsing and intersection into a shared set before the nested conditions loop, and creating an internal `analyze_dependency_with_shared` function to accept the precomputed intersection set, we significantly reduced string manipulation, allocations and repetitive computation.
