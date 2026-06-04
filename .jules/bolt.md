@@ -1,0 +1,3 @@
+## 2024-06-25 - Combinatorial Checks Performance Optimization
+**Learning:** O(N*M) heap allocations inside nested condition loops cause significant overhead in `check_combinatorial_pair`. Creating sets (like `HashSet` for entity extraction/intersection) and dynamic array allocations (like `Vec<Box<dyn DependencyPattern>>`) inside the `O(N*M)` nested loops dominated execution time.
+**Action:** Hoist set creations and hash intersections outside the nested loop, computing them once per market pair. Replace heap-allocated dynamic dispatch collections with stack-allocated arrays of references (e.g., `[&dyn DependencyPattern; 5]`) to pass into inner loop checkers.
