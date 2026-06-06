@@ -1,0 +1,3 @@
+## 2024-06-06 - Hoisting O(N*M) HashSet Allocations in Arbitrage Checks
+**Learning:** In combinatorial arbitrage checks, extracting entities and allocating `HashSet`s inside `O(N*M)` nested condition loops creates significant heap allocation pressure. Matching conditions for two markets with 50 conditions each implies 2,500 redundant entity extraction operations.
+**Action:** Extract entities and compute the shared intersection *once* per market pair, then pass the precomputed sets by reference into the dependency analysis functions. Additionally, add a fast path early exit if the intersection is empty and there are no substring relations, skipping the nested loop entirely. This reduces O(N*M) allocations to O(1) per market pair.
