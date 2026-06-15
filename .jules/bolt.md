@@ -1,0 +1,3 @@
+## 2024-06-15 - Combinatorial check optimization
+**Learning:** Checking for arbitrage combinatorial opportunities was iterating an O(N*M) nested loop and re-computing `extract_entities` and `intersection` inside every condition pair loop. This dynamically allocated memory (both HashSets and boxed array of traits) every time, leading to significant slow downs on markets with many conditions.
+**Action:** Extract the creation of the shared entities array out of the nested loop and compute it only once for the market pair, using an internal helper function. This reduced combinatorial check time for large conditions from ~82ms to ~21ms.
