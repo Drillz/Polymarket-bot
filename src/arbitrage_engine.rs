@@ -26,7 +26,7 @@ impl DependencyPattern for WinnerMarginPattern {
         let is_winner_m = t1.contains("win") || t1.contains("winner") || t1.contains("victory");
         let is_margin_m = t2.contains("margin") || t2.contains("points") || t2.contains("by");
 
-        if (is_winner_m && is_margin_m) || (is_margin_m && is_winner_m) {
+        if is_winner_m && is_margin_m {
             for entity in shared_entities {
                 if let Entity::Candidate(name) = entity {
                     let name_lower = name.to_lowercase();
@@ -54,10 +54,8 @@ impl DependencyPattern for SubsetImplicationPattern {
             if c1.outcome == c2.outcome && c1.outcome == Some(true) {
                 return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C2ImpliesC1 });
             }
-        } else if m1.title.contains(&m2.title) && m1.title != m2.title {
-            if c1.outcome == c2.outcome && c1.outcome == Some(true) {
-                return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C1ImpliesC2 });
-            }
+        } else if m1.title.contains(&m2.title) && m1.title != m2.title && c1.outcome == c2.outcome && c1.outcome == Some(true) {
+            return Some(Dependency { pattern: PatternType::SubsetImplication, direction: Direction::C1ImpliesC2 });
         }
         None
     }
@@ -128,28 +126,10 @@ fn parse_range(name: &str) -> Option<(Decimal, Decimal)> {
 }
 
 pub fn analyze_dependency(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition) -> Option<Dependency> {
-    if m1.id == m2.id { return None; }
     let entities1 = extract_entities(&m1.title);
     let entities2 = extract_entities(&m2.title);
     let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
-    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
-        return None;
-    }
-
-    let patterns: Vec<Box<dyn DependencyPattern>> = vec![
-        Box::new(WinnerMarginPattern),
-        Box::new(SubsetImplicationPattern),
-        Box::new(NumericRangePattern),
-        Box::new(StateNationalPattern),
-        Box::new(BalanceOfPowerPattern),
-    ];
-
-    for pattern in patterns {
-        if let Some(dep) = pattern.matches(m1, c1, m2, c2, &shared) {
-            return Some(dep);
-        }
-    }
-    None
+    analyze_dependency_with_shared(m1, c1, m2, c2, &shared)
 }
 
 fn extract_entities(title: &str) -> HashSet<Entity> {
@@ -176,22 +156,54 @@ pub fn find_combinatorial_opportunities(
     dependency_graph: &DependencyGraph,
 ) -> Vec<CombinatorialOpportunity> {
     let mut opportunities = Vec::new();
-    let market_map: HashMap<String, &Market> = markets.iter().map(|m| (m.id.clone(), m)).collect();
+    let market_map: HashMap<&str, &Market> = markets.iter().map(|m| (m.id.as_str(), m)).collect();
 
     for (market_id_1, market_id_2) in &dependency_graph.related_markets {
-        if let (Some(m1), Some(m2)) = (market_map.get(market_id_1), market_map.get(market_id_2)) {
+        if let (Some(m1), Some(m2)) = (market_map.get(market_id_1.as_str()), market_map.get(market_id_2.as_str())) {
             opportunities.extend(check_combinatorial_pair(m1, m2));
         }
     }
     opportunities
 }
 
+pub fn analyze_dependency_with_shared(m1: &Market, c1: &Condition, m2: &Market, c2: &Condition, shared: &HashSet<Entity>) -> Option<Dependency> {
+    if m1.id == m2.id { return None; }
+    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+        return None;
+    }
+
+    let patterns: [&dyn DependencyPattern; 5] = [
+        &WinnerMarginPattern,
+        &SubsetImplicationPattern,
+        &NumericRangePattern,
+        &StateNationalPattern,
+        &BalanceOfPowerPattern,
+    ];
+
+    for pattern in patterns {
+        if let Some(dep) = pattern.matches(m1, c1, m2, c2, shared) {
+            return Some(dep);
+        }
+    }
+    None
+}
+
 /// Efficiently checks just two markets for combinatorial arbitrage
 pub fn check_combinatorial_pair(m1: &Market, m2: &Market) -> Vec<CombinatorialOpportunity> {
     let mut opportunities = Vec::new();
+    if m1.id == m2.id { return opportunities; }
+
+    let entities1 = extract_entities(&m1.title);
+    let entities2 = extract_entities(&m2.title);
+    let shared: HashSet<_> = entities1.intersection(&entities2).cloned().collect();
+
+    if shared.is_empty() && !m1.title.contains(&m2.title) && !m2.title.contains(&m1.title) {
+        return opportunities;
+    }
+
     for c1 in &m1.conditions {
         for c2 in &m2.conditions {
-            if let Some(dep) = analyze_dependency(m1, c1, m2, c2) {
+            if let Some(dep) = analyze_dependency_with_shared(m1, c1, m2, c2, &shared) {
                 let (implying_c, implied_c) = match dep.direction {
                     Direction::C1ImpliesC2 => (c1, c2),
                     Direction::C2ImpliesC1 => (c2, c1),
