@@ -1,0 +1,3 @@
+## 2024-05-24 - Combinatorial Optimization
+**Learning:** Checking combinatorial dependencies between pairs of markets was doing redundant memory allocations for entities because it was extracting and calculating shared entities `O(N * M)` times (once for each condition pair), which slowed down dependency checking significantly.
+**Action:** Extract the shared entities at the beginning of `check_combinatorial_pair` (before iterating through the conditions). Pass the precomputed `shared` HashSet down to an inner helper `analyze_dependency_with_shared`. Also, replace heap-allocated `Vec<Box<dyn DependencyPattern>>` inside the dependency loop with an array of struct references to eliminate constant dynamic allocation.
