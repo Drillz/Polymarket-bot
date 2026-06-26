@@ -1,0 +1,3 @@
+## 2025-01-26 - Optimized Combinatorial Pair Loop
+**Learning:** Checking combinatorial opportunities on O(N*M) nested loops can be heavily optimized by hoisting expensive entity extraction and subset comparisons completely out of the nested condition loops. Passing down precomputed shared entities avoids redundant memory allocations for the subset and intersection calculations on every condition pair (which was allocating 50*50 sets previously!).
+**Action:** Always hoist invariant object allocations like sets and array creations out of nested O(N*M) loops to minimize dynamic allocations per iteration. Used `&[&dyn DependencyPattern]` and passed `&shared_entities` into pattern matches to avoid heap overhead on every comparison.
