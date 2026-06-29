@@ -1,0 +1,3 @@
+## 2025-06-29 - Avoid O(N*M) Allocations in Combinatorial Checks
+**Learning:** In `src/arbitrage_engine.rs`, the combinatorial logic iterates over conditions of two markets in a nested loop (O(N*M)). Calling functions like `extract_entities` (which splits strings and allocates `HashSet`s) inside this loop creates a massive performance bottleneck because market titles are invariant across conditions.
+**Action:** Always hoist expensive logic (like entity extraction and set intersections) out of nested loops. Additionally, prefer stack-allocating trait object arrays (e.g., `[&dyn DependencyPattern; 5]`) over heap-allocated vectors inside hot loops to reduce allocation overhead.
