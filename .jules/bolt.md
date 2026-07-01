@@ -1,0 +1,3 @@
+## 2024-07-01 - Hoist combinatorial loop dependencies
+**Learning:** Checking relationships dynamically between M x N items (like `check_combinatorial_pair`) triggers repetitive and identical setup allocations (`HashSet` creations for entities and string parsing) inside the hot loop. Removing early return conditions completely inside the loop caused unrelated patterns to accidentally match on different metrics because the common `shared_entities` barrier check was gone.
+**Action:** Always pre-calculate and pre-validate static relationships like `shared_entities` *outside* of the innermost matching loop in performance-critical combinatorial sections, passing a reference downwards to avoid unnecessary overhead and prevent matching logic breakages.
