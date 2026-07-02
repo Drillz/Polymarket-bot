@@ -1,0 +1,3 @@
+## 2024-05-17 - Combinatorial Loops Allocations
+**Learning:** In hot loops checking N*M conditions for combinatorial opportunities, allocating a `Vec<Box<dyn DependencyPattern>>` and performing string parsing/`HashSet` allocations on every iteration causes a significant performance bottleneck (O(N*M) allocations).
+**Action:** Hoist the entity extraction and early return logic (checking if shared entities are empty or substrings match) *outside* the nested condition loops. Use a stack-allocated array of trait references (`[&dyn DependencyPattern; 5]`) in helper functions (e.g., `analyze_dependency_with_shared`) to eliminate dynamic allocation overhead.
