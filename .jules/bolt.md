@@ -1,0 +1,3 @@
+## 2024-07-06 - Combinatorial Checks Optimization
+**Learning:** Performance optimization for combinatorial checks in `src/arbitrage_engine.rs` avoids O(N*M) allocations by hoisting expensive logic (like entity extraction and set intersections) out of nested condition loops. Early returns based on empty shared entities or missing substring relations must be hoisted to the loop tops (e.g., in `check_combinatorial_pair`) rather than removed completely, as removing them causes logic bugs where patterns like `NumericRangePattern` evaluate unrelated markets.
+**Action:** Always check nested loops for invariant calculations that can be hoisted to avoid O(N*M) overhead, and explicitly preserve any early-exit safety conditions by moving them up alongside the hoisted data.
