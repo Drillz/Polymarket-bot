@@ -1,0 +1,3 @@
+## 2024-07-07 - Optimize check_combinatorial_pair entity extraction
+**Learning:** Checking combinatorial arbitrage between two markets in `check_combinatorial_pair` has an O(N*M) performance penalty if you extract common entities in `analyze_dependency` (where N and M are the lengths of `m1.conditions` and `m2.conditions`). This leads to repetitive allocating and intersecting of `HashSet`s.
+**Action:** Lift the entity extraction and intersection outside of the nested loops in `check_combinatorial_pair` using a new `analyze_dependency_with_shared` internal function, which passes down the shared pre-computed sets.
