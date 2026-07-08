@@ -1,0 +1,3 @@
+## 2024-05-18 - Combinatorial Check Hoisting
+**Learning:** Checking two markets with large numbers of conditions is O(N*M) where N and M are the number of conditions. Performing expensive heap allocations such as `extract_entities` and generating sets per condition-pair causes significant overhead in combinatorial checks.
+**Action:** Always verify if expensive entity extractions and dynamic trait allocations can be hoisted outside the O(N*M) combinatorial loop to optimize dependency graph operations. Early returns for unrelated markets based on disjoint shared entities can further bypass the loop.
